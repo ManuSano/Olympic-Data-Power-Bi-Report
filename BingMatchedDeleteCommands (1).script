@@ -1,0 +1,274 @@
+// DO NOT MODIFY templateVersion=7246c97a-5e31-43e1-b7e0-4e2af3dfc0ef
+//[PIN] REFERENCE "/shares/IDEAs.Prod.Data/Common/PrivacyAnnotation/Microsoft.PrivacyServices.PrivacyAnnotation.dll";
+//[PIN] REFERENCE "/shares/IDEAs.Prod.Data/Common/PrivacyAnnotation/Microsoft.DataMap.CodeAnnotation.Cosmos.dll";
+
+[PIN] REFERENCE "/local/AdTech/Common/PrivacyAnnotation/Microsoft.PrivacyServices.PrivacyAnnotation.dll";
+[PIN] REFERENCE "/local/AdTech/Common/PrivacyAnnotation/Microsoft.DataMap.CodeAnnotation.Cosmos.dll";
+
+USING Microsoft.DataMap.CodeAnnotation.Cosmos;
+USING Privacy;
+
+//[PIN]REFERENCE "/shares/IDEAs.Prod.Data/Build/DataFactory/DBDigitalAnalytics/Resources/KlondikeLibrary.dll";
+[PIN]REFERENCE "/local/AdTech/Build/DataFactory/DBDigitalAnalytics/Resources/KlondikeLibrary.dll";
+
+#DECLARE windowStart DateTime = DateTimeOffset.Parse(@@windowStart@@).UtcDateTime;
+#DECLARE windowEnd DateTime = DateTimeOffset.Parse(@@windowEnd@@).UtcDateTime;
+#DECLARE isRestatement bool = bool.Parse(@@isRestatement@@);
+#DECLARE dataBoundary string = @@dataBoundary@@;
+#DECLARE HourlyDeleteCommand_windowEndInclusive DateTime = @windowEnd.AddMinutes(-1);
+//#DECLARE HourlyDeleteCommand_path string = string.Format("/shares/IDEAs.Prod.Data/Collect.General/DBDigitalAnalytics/DataAgent/CommandFeed/v1/%Y/%m/%d/HourlyDeleteCommand_%Y_%m_%d_%h.tsv?datetime={0:yyyy-MM-ddTHH:mm}..{1:yyyy-MM-ddTHH:mm}", @windowStart, @HourlyDeleteCommand_windowEndInclusive);
+#DECLARE HourlyDeleteCommand_path string = string.Format("/local/AdTech/Collect/General/DBDigitalAnalytics/DataAgent/CommandFeed/v1/%Y/%m/%d/HourlyDeleteCommand_%Y_%m_%d_%h.tsv?datetime={0:yyyy-MM-ddTHH:mm}..{1:yyyy-MM-ddTHH:mm}", @windowStart, @HourlyDeleteCommand_windowEndInclusive);
+
+#DECLARE BingAnidAudience_windowStart DateTime = new DateTimeOffset(@windowStart).Add(TimeSpan.Parse("-14.00:00:00")).UtcDateTime;
+#DECLARE BingAnidAudience_windowEnd DateTime = new DateTimeOffset(@windowStart).UtcDateTime;
+#DECLARE BingAnidAudience_lookback int = (int) Math.Round((@BingAnidAudience_windowEnd - @BingAnidAudience_windowStart).TotalDays);
+//#DECLARE BingAnidAudience_latestDate DateTime = Enumerable.Range(1, @BingAnidAudience_lookback).Select(x => @BingAnidAudience_windowEnd.AddDays(-x)).Where(x => EXISTS(string.Format("/shares/IDEAs.Prod.Data/Publish/Acquisitions/User/Neutral/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingAnidAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", x))).First();
+#DECLARE BingAnidAudience_latestDate DateTime = Enumerable.Range(1, @BingAnidAudience_lookback).Select(x => @BingAnidAudience_windowEnd.AddDays(-x)).Where(x => EXISTS(string.Format("/local/AdTech/Publish/Acquisitions/User/Neutral/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingAnidAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", x))).First();
+
+//#DECLARE BingAnidAudience_path string = Enumerable.Range(1, @BingAnidAudience_lookback).Select(x => string.Format("/shares/IDEAs.Prod.Data/Publish/Acquisitions/User/Neutral/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingAnidAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", @BingAnidAudience_windowEnd.AddDays(-x))).Where(x => EXISTS(x)).First();
+#DECLARE BingAnidAudience_path string = Enumerable.Range(1, @BingAnidAudience_lookback).Select(x => string.Format("/local/AdTech/Publish/Acquisitions/User/Neutral/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingAnidAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", @BingAnidAudience_windowEnd.AddDays(-x))).Where(x => EXISTS(x)).First();
+   
+#DECLARE BingLeadIdAudience_windowStart DateTime = new DateTimeOffset(@windowStart).Add(TimeSpan.Parse("-14.00:00:00")).UtcDateTime;
+#DECLARE BingLeadIdAudience_windowEnd DateTime = new DateTimeOffset(@windowStart).UtcDateTime;
+#DECLARE BingLeadIdAudience_lookback int = (int) Math.Round((@BingLeadIdAudience_windowEnd - @BingLeadIdAudience_windowStart).TotalDays);
+//#DECLARE BingLeadIdAudience_latestDate DateTime = Enumerable.Range(1, @BingLeadIdAudience_lookback).Select(x => @BingLeadIdAudience_windowEnd.AddDays(-x)).Where(x => EXISTS(string.Format("/shares/IDEAs.Prod.Data/Publish/Acquisitions/User/Consumer/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingLeadIdAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", x))).First();
+#DECLARE BingLeadIdAudience_latestDate DateTime = Enumerable.Range(1, @BingLeadIdAudience_lookback).Select(x => @BingLeadIdAudience_windowEnd.AddDays(-x)).Where(x => EXISTS(string.Format("/local/AdTech/Publish/Acquisitions/User/Consumer/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingLeadIdAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", x))).First();
+
+//#DECLARE BingLeadIdAudience_path string = Enumerable.Range(1, @BingLeadIdAudience_lookback).Select(x => string.Format("/shares/IDEAs.Prod.Data/Publish/Acquisitions/User/Consumer/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingLeadIdAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", @BingLeadIdAudience_windowEnd.AddDays(-x))).Where(x => EXISTS(x)).First();
+#DECLARE BingLeadIdAudience_path string = Enumerable.Range(1, @BingLeadIdAudience_lookback).Select(x => string.Format("/local/AdTech/Publish/Acquisitions/User/Consumer/BingAudience/Streams/v1/{0:yyyy}/{0:MM}/BingLeadIdAudience_{0:yyyy}_{0:MM}_{0:dd}.ss", @BingLeadIdAudience_windowEnd.AddDays(-x))).Where(x => EXISTS(x)).First();
+
+//#DECLARE BingAnidDeleteCommand_outputPath string = string.Format("/shares/IDEAs.Prod.Data/Publish/Acquisitions/User/Neutral/DataAgent/Streams/v1/{0:yyyy}/{0:MM}/{0:dd}/BingAnidDeleteCommand_{0:yyyy}_{0:MM}_{0:dd}_{0:HH}.tsv", @windowStart);
+#DECLARE BingAnidDeleteCommand_outputPath string = string.Format("/local/AdTech/Publish/Acquisitions/User/Neutral/DataAgent/Streams/v1/{0:yyyy}/{0:MM}/{0:dd}/BingAnidDeleteCommand_{0:yyyy}_{0:MM}_{0:dd}.tsv", @windowStart);
+
+#DECLARE BingAnidDeleteCommand_streamExpiry string = TimeSpan.FromTicks(Math.Max(TimeSpan.FromDays(28).Ticks, (@windowEnd.AddDays(29) - DateTime.UtcNow).Ticks)).ToString();
+//#DECLARE BingLeadIdDeleteCommand_outputPath string = string.Format("/shares/IDEAs.Prod.Data/Publish/Acquisitions/User/Neutral/DataAgent/Streams/v1/{0:yyyy}/{0:MM}/{0:dd}/BingLeadIdDeleteCommand_{0:yyyy}_{0:MM}_{0:dd}_{0:HH}.tsv", @windowStart);
+#DECLARE BingLeadIdDeleteCommand_outputPath string = string.Format("/local/AdTech/Publish/Acquisitions/User/Neutral/DataAgent/Streams/v1/{0:yyyy}/{0:MM}/{0:dd}/BingLeadIdDeleteCommand_{0:yyyy}_{0:MM}_{0:dd}.tsv", @windowStart);
+ 
+#DECLARE BingLeadIdDeleteCommand_streamExpiry string = TimeSpan.FromTicks(Math.Max(TimeSpan.FromDays(28).Ticks, (@windowEnd.AddDays(29) - DateTime.UtcNow).Ticks)).ToString();
+
+BingAnidAudience =
+    EXTRACT Anid:string,
+            SegmentId:string,
+            AccountId:string,
+            Email:string
+    FROM @BingAnidAudience_path
+    USING Extractors.SStream();
+
+BingLeadIdAudience =
+    EXTRACT MarketoLeadId:string,
+            SegmentId:string,
+            AccountId:string,
+            Email:string,
+            HashEmail:string
+    FROM @BingLeadIdAudience_path
+    USING Extractors.SStream();
+
+HourlyDeleteCommand =
+    EXTRACT Platform: string,
+            IdType: string,
+            IdValue: string,
+            CommandId: string,
+            WorkitemId: string,
+            IngestUtcEpochTime: long
+    FROM @HourlyDeleteCommand_path
+    USING DefaultTextExtractor(
+        delimiter: '\t',
+        escape: false,
+        skipFirstNRows: 1,
+        silent: false
+    );
+
+HourlyDeleteCommand =
+    SELECT Platform,
+           IdType,
+           IdValue,
+           CommandId,
+           WorkitemId,
+           IngestUtcEpochTime
+    FROM HourlyDeleteCommand;
+
+ContactProfile =
+    SELECT MSAPuid,
+           ContactId
+    FROM
+    (
+//        VIEW "/shares/IDEAs.Prod.Data/Publish/Profiles/User/Consumer/User360/ContactProfile/Views/v2/ContactProfile.view"
+    VIEW "/shares/IDEAs.Prod.Data/Publish.Profiles.User.Consumer.User360.ContactProfile/Views/v2/ContactProfile.view"
+    );
+
+// START BUSINESS LOGIC. Edit below this line
+
+USING KlondikeLibrary;
+
+DeleteCommandsFiltered =
+    SELECT *.Replace(
+                IdValue.ToUpperInvariant() AS IdValue
+            )
+    FROM HourlyDeleteCommand 
+    WHERE Platform.ToLowerInvariant() == "bing" AND IdType.ToLowerInvariant() == "anid";
+
+    ContactUserProfile =
+        SELECT KlondikeHelper.ToAnononymous(MSAPuid).ToUpperInvariant() AS Anid,
+               ContactId AS EmailHash
+        FROM ContactProfile
+        WHERE !string.IsNullOrEmpty(MSAPuid) AND !string.IsNullOrEmpty(ContactId);
+
+    // We're filtering the ContactUserProfile first to reduce the total volume of data for the next join
+
+    ContactUserProfileFiltered =
+        SELECT ContactUserProfile.*
+        FROM ContactUserProfile
+        INNER BROADCASTRIGHT JOIN DeleteCommandsFiltered
+        ON ContactUserProfile.Anid == DeleteCommandsFiltered.IdValue;
+
+    // LeadId delete signals
+
+    BingLeadIdAudienceFiltered = 
+        SELECT BingLeadIdAudience.*, 
+               ContactUserProfileFiltered.Anid 
+        FROM BingLeadIdAudience
+        INNER JOIN ContactUserProfileFiltered
+        ON BingLeadIdAudience.HashEmail == ContactUserProfileFiltered.EmailHash
+        WHERE !string.IsNullOrEmpty(Email);
+
+    LeadIdMatchedRecords = 
+        SELECT BingLeadIdAudienceFiltered.*, 
+               DeleteCommandsFiltered.*, 
+               true AS HasMatch
+        FROM BingLeadIdAudienceFiltered 
+        INNER BROADCASTRIGHT JOIN DeleteCommandsFiltered
+        ON BingLeadIdAudienceFiltered.Anid == DeleteCommandsFiltered.IdValue;
+
+    BingLeadIdDeleteCommand = 
+        SELECT DISTINCT 
+                    SegmentId,
+                    AccountId,
+                    Email,
+            CommandId,
+            WorkitemId,
+            IngestUtcEpochTime,
+            HasMatch
+        FROM LeadIdMatchedRecords;
+
+    LeadIdMatchedCommandIds = 
+        SELECT DISTINCT CommandId 
+        FROM BingLeadIdDeleteCommand;
+
+
+// Anid delete signals
+
+BingAnidAudienceFiltered = 
+    SELECT *
+    FROM BingAnidAudience
+    WHERE !string.IsNullOrEmpty(Email);
+
+AnidMatchedRecords = 
+    SELECT 
+        BingAnidAudienceFiltered.*, 
+        DeleteCommandsFiltered.*,
+        true AS HasMatch
+    FROM BingAnidAudienceFiltered 
+    INNER BROADCASTRIGHT JOIN DeleteCommandsFiltered
+    ON BingAnidAudienceFiltered.Anid == DeleteCommandsFiltered.IdValue;
+
+AnidMatchedRecords = 
+    SELECT DISTINCT 
+                    SegmentId,
+                    AccountId,
+                    Email,
+        CommandId,
+        WorkitemId,
+        IngestUtcEpochTime,
+        HasMatch
+    FROM AnidMatchedRecords;
+
+AnidMatchedCommandIds = 
+    SELECT DISTINCT CommandId 
+    FROM AnidMatchedRecords;
+
+// Find unmatched records for Anid
+AnidUnMatchedRecords = 
+    SELECT DISTINCT 
+                    "" AS SegmentId,
+                    "" AS AccountId,
+                    "" AS Email,
+        DeleteCommandsFiltered.CommandId AS CommandId,
+        WorkitemId,
+        IngestUtcEpochTime,
+        false AS HasMatch
+    FROM DeleteCommandsFiltered 
+    LEFT OUTER BROADCASTRIGHT JOIN
+        AnidMatchedCommandIds
+        ON DeleteCommandsFiltered.CommandId == AnidMatchedCommandIds.CommandId
+    WHERE AnidMatchedCommandIds.CommandId == null;
+
+// Exclude the users already matched as part of the LeadId Delete Command from the UnMatchedRecords dataset
+
+UnMatchedRecords =
+    SELECT AnidUnMatchedRecords.*
+    FROM AnidUnMatchedRecords 
+    LEFT ANTISEMIJOIN  
+        LeadIdMatchedCommandIds
+        ON AnidUnMatchedRecords.CommandId == LeadIdMatchedCommandIds.CommandId;
+
+
+// include all unmatched records as part of anid delete command.
+// Records with HasMatch = false do not get uploaded to Bing.
+
+BingAnidDeleteCommand = 
+    SELECT * 
+    FROM AnidMatchedRecords
+    UNION ALL
+    SELECT * 
+    FROM UnMatchedRecords;
+
+
+
+
+BingAnidDeleteCommand =
+    SELECT *
+    FROM BingAnidDeleteCommand;
+    
+// END BUSINESS LOGIC. Edit above this line
+
+BingAnidDeleteCommand =
+    SELECT SegmentId,
+           AccountId,
+           Email,
+           CommandId,
+           WorkitemId,
+           IngestUtcEpochTime,
+           HasMatch
+    FROM BingAnidDeleteCommand;
+
+[Privacy.Asset.LongTail]
+[Privacy.DataType.CustomerContact]
+[Privacy.Subject.User.OtherIdentifier(Column="Email")]
+OUTPUT BingAnidDeleteCommand
+TO @BingAnidDeleteCommand_outputPath
+WITH STREAMEXPIRY @BingAnidDeleteCommand_streamExpiry
+USING DefaultTextOutputter(
+    delimiter: '\t'
+    , outputHeader: true
+    );
+
+BingLeadIdDeleteCommand =
+    SELECT SegmentId,
+           AccountId,
+           Email,
+           CommandId,
+           WorkitemId,
+           IngestUtcEpochTime,
+           HasMatch
+    FROM BingLeadIdDeleteCommand;
+
+[Privacy.Asset.LongTail]
+[Privacy.DataType.CustomerContact]
+[Privacy.Subject.User.OtherIdentifier(Column="Email")]
+OUTPUT BingLeadIdDeleteCommand
+TO @BingLeadIdDeleteCommand_outputPath
+WITH STREAMEXPIRY @BingLeadIdDeleteCommand_streamExpiry
+USING DefaultTextOutputter(
+    delimiter: '\t'
+    , outputHeader: true
+    );
